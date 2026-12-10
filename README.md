@@ -55,7 +55,7 @@ is **not** auto-started (`wantedBy = []`):
 
 ```nix
 # flake.nix inputs
-radiance-nix.url = "path:/home/pc/Documents/radiance-nix";  # or a git URL
+radiance-nix.url = "github:j0nnyIO/radiance-nix";  # or a local path: URL while developing
 
 # configuration.nix
 imports = [ inputs.radiance-nix.nixosModules.radiance ];
