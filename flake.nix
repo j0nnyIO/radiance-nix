@@ -142,6 +142,78 @@
 
       lib.mkRadiance = radiancePackage;
 
+      # NixOS module: install the engine and define a systemd service that is
+      # NOT auto-started (wantedBy = []); start it manually with
+      # `sudo systemctl start radiance`.
+      nixosModules.radiance =
+        { config, lib, ... }:
+        let
+          cfg = config.programs.radiance;
+          package = radiancePackage {
+            gpuTarget = cfg.gpuTarget;
+            withFFmpeg = cfg.withFFmpeg;
+          };
+          configFile =
+            if cfg.configFile != null then
+              cfg.configFile
+            else
+              config.environment.etc."radiance/radiance.yaml".source;
+        in
+        {
+          options.programs.radiance = {
+            enable = lib.mkEnableOption "the Radiance HIP inference server";
+
+            gpuTarget = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = "gfx1030";
+              description = "GPU target the device kernels are compiled for (null = host CPU backend).";
+            };
+
+            withFFmpeg = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Build with ffmpeg support (image/video/audio APIs).";
+            };
+
+            configFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.path;
+              default = null;
+              description = "Path to an existing radiance.yaml. When null, `settings` below is rendered to /etc/radiance/radiance.yaml.";
+            };
+
+            settings = lib.mkOption {
+              type = lib.types.attrs;
+              default = { };
+              description = "Server configuration, rendered as YAML into /etc/radiance/radiance.yaml (see docs/GUIDE.md and docs/MULTIMODEL.md). Ignored when configFile is set.";
+            };
+          };
+
+          config = lib.mkIf cfg.enable {
+            environment.etc."radiance/radiance.yaml".text = lib.generators.toYAML { } cfg.settings;
+
+            systemd.services.radiance = {
+              description = "Radiance HIP inference server";
+              # Manual start only: `sudo systemctl start radiance`.
+              wantedBy = [ ];
+              after = [ "network.target" ];
+              serviceConfig = {
+                ExecStart =
+                  "${package}/bin/radiance --config ${configFile}";
+                # Plugin/kernel search path (compiled-in default is the same,
+                # set explicitly so it survives prefix changes).
+                Environment = "RADIANCE_HOME=${package}/share/radiance";
+                Restart = "on-failure";
+                RestartSec = 5;
+              };
+              unitConfig = {
+                # Stop cleanly on shutdown/restart.
+                KillMode = "mixed";
+                TimeoutStopSec = 60;
+              };
+            };
+          };
+        };
+
       devShells.${system}.default = devenv.lib.mkShell {
         inherit inputs pkgs;
         modules = [

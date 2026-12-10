@@ -48,6 +48,37 @@ radiance-nix.lib.mkRadiance { gpuTarget = null; }        # CPU-only host backend
 radiance-nix.lib.mkRadiance { gpuTarget = "gfx1151"; }   # Strix Halo
 ```
 
+## NixOS module
+
+`nixosModules.radiance` installs the engine and defines a systemd service that
+is **not** auto-started (`wantedBy = []`):
+
+```nix
+# flake.nix inputs
+radiance-nix.url = "path:/home/pc/Documents/radiance-nix";  # or a git URL
+
+# configuration.nix
+imports = [ inputs.radiance-nix.nixosModules.radiance ];
+programs.radiance = {
+  enable = true;
+  gpuTarget = "gfx1030";
+  settings = {          # rendered to /etc/radiance/radiance.yaml
+    server = { host = "127.0.0.1"; port = 8000; };
+    models = {
+      minicpm5-2b-iq8r = { model = "StillDeadcode/minicpm5-2b-iq8r"; tp = 1; };
+    };
+  };
+};
+```
+
+Alternatively set `configFile` to point at a hand-written YAML.
+
+```bash
+sudo systemctl start radiance    # start manually
+sudo systemctl stop radiance     # stop
+journalctl -u radiance -f        # logs
+```
+
 ## Notes
 
 - nixpkgs unstable ships ROCm 7.2, which Radiance supports (tested with the
