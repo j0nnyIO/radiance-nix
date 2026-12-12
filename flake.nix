@@ -140,6 +140,21 @@
             cmakeFlagsArray=("-DRAD_HIP_FLAGS_RELEASE=-O3 -DNDEBUG --no-offload-compress")
           '';
 
+          # Upstream keeps a hard-coded 8 GiB host floor (kHostFloor) for
+          # multi-model fleets (codeberg.org/StillDeadcode/radiance#1075):
+          # with 2+ models in the file, a load is refused unless 8 GiB of
+          # MemAvailable stays free beside the pin, and host-headroom-mib
+          # cannot lower it. On this 32 GB host that floor is what refused
+          # qwen4-35B's reload after a 3D job ("pins ~18.8 GiB, only ~18.4
+          # can be freed above the floor"). Patch it to 4 GiB -- the value
+          # the issue reporter validated (17/18 swaps answered, 3.4-5.4 GiB
+          # RAM left, worst stall 13 ms). Drop this postPatch if upstream
+          # lands a host-floor-mib setting.
+          postPatch = ''
+            sed -i 's/constexpr int64_t kHostFloor = (int64_t)8 << 30;/constexpr int64_t kHostFloor = (int64_t)4 << 30;/' core/fleet/fleet.cpp
+            grep -q 'kHostFloor = (int64_t)4 << 30' core/fleet/fleet.cpp
+          '';
+
           env = {
             ROCM_PATH = rocmRoot;
             HIP_PATH = rocmRoot;
