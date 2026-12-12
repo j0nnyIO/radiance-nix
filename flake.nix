@@ -237,11 +237,11 @@
                 # startup memory ledger fails -- the engine names this fix itself:
                 # "systemd: LimitMEMLOCK=infinity".
                 LimitMEMLOCK = "infinity";
-              };
-              unitConfig = {
-                # Stop cleanly on shutdown/restart.
+                # Stop cleanly on shutdown/restart. KillMode and TimeoutStopSec
+                # are [Service] keys, not [Unit] keys (systemd warned and
+                # ignored them in unitConfig).
                 KillMode = "mixed";
-                TimeoutStopSec = 60;
+                TimeoutStopSec = "60";
               };
             };
           };
