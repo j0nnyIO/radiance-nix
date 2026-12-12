@@ -243,18 +243,18 @@
     "radiance": {
       "flake": false,
       "locked": {
-        "lastModified": 1796917847,
-        "narHash": "sha256-ge7jGaQQzvPjjx0MDFJ3UtxA0JXbi4Qh1Rue15sy5iU=",
-        "ref": "main",
-        "rev": "acd90986892f8c6da16342989a24fc4850191d2a",
-        "revCount": 1328,
+        "lastModified": 1797038399,
+        "narHash": "sha256-LniucZLmwbEfwyhSA9wec5joqs3dUQdksS6juGfjjoE=",
+        "ref": "gfx1030",
+        "rev": "1258aa28541221674c38f276d649d1e3cd03ab29",
+        "revCount": 1387,
         "type": "git",
-        "url": "https://codeberg.org/StillDeadcode/radiance"
+        "url": "https://github.com/opengfx1030/radiance"
       },
       "original": {
-        "ref": "main",
+        "ref": "gfx1030",
         "type": "git",
-        "url": "https://codeberg.org/StillDeadcode/radiance"
+        "url": "https://github.com/opengfx1030/radiance"
       }
     },
     "root": {

@@ -4,7 +4,13 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     devenv.url = "github:cachix/devenv";
-    radiance.url = "git+https://codeberg.org/StillDeadcode/radiance?ref=main";
+    # RDNA2 (gfx1030 / RX 6800) engine source. Upstream libr2d has wave32 VALU
+    # kernels only and NO quantized MoE GEMM (moe_gemm_q), so Qwen MoE IQ8R/IQR
+    # containers cannot compute their routed experts on this card. The
+    # opengfx1030 fork adds libgfx1030 -- a full RDNA2 kernel library that takes
+    # priority over upstream libr2d -- with r2d_moe_gemm_q / r2d_moe_iqr /
+    # r2d_moe_gemv, which resolves the Qwen3.6/Qwen4 MoE IQ8R bands on gfx1030.
+    radiance.url = "git+https://github.com/opengfx1030/radiance?ref=gfx1030";
     radiance.flake = false;
   };
 
@@ -225,6 +231,12 @@
                 Environment = "RADIANCE_HOME=${package}/share/radiance";
                 Restart = "on-failure";
                 RestartSec = 5;
+                # The expert-tiered host pool (tens of GiB of pinned RAM) and the
+                # pinned VRAM ranges must be locked against swap. The default
+                # RLIMIT_MEMLOCK (8 MiB) leaves every pin past it swappable and the
+                # startup memory ledger fails -- the engine names this fix itself:
+                # "systemd: LimitMEMLOCK=infinity".
+                LimitMEMLOCK = "infinity";
               };
               unitConfig = {
                 # Stop cleanly on shutdown/restart.
