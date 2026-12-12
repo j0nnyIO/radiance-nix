@@ -113,6 +113,27 @@
             ++ lib.optionals (gpuTarget != null) [ "-DRAD_GPU_TARGETS=${gpuTarget}" ]
             ++ lib.optionals (!withFFmpeg) [ "-DRAD_WITH_FFMPEG=OFF" ];
 
+          # The engine's core device kernels (core/device/aql_blit.hip, compiled
+          # into rad_core and linked into the radiance binary) must NOT be built
+          # as compressed offload bundles: the loader rejects CCOB-compressed
+          # bundles when delivering staged weights (core/device/aql_code.cpp),
+          # which makes every kernel that moves weights onto the card
+          # undispatchable. Plugins already get --no-offload-compress via
+          # cmake/RadAddPlugin.cmake; the core does not. This toolchain's hipcc
+          # compresses by default, so pin the engine's own RAD_HIP_FLAGS override
+          # (CMakeLists.txt: "Override by name with RAD_HIP_FLAGS_<CONFIG>") to
+          # the Release level plus the flag. The override replaces the whole
+          # optimization level, so -O3 -DNDEBUG must ride along.
+          #
+          # Delivery: nixpkgs' cmake hook does concatTo flagsArray cmakeFlags
+          # cmakeFlagsArray, and a plain cmakeFlags string is split on whitespace
+          # -- a value with spaces would shatter into bogus arguments. A real
+          # bash array in cmakeFlagsArray is appended element-wise with its
+          # spaces intact, and preConfigure runs before that concatTo.
+          preConfigure = ''
+            cmakeFlagsArray=("-DRAD_HIP_FLAGS_RELEASE=-O3 -DNDEBUG --no-offload-compress")
+          '';
+
           env = {
             ROCM_PATH = rocmRoot;
             HIP_PATH = rocmRoot;
